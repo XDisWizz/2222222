@@ -35,9 +35,33 @@ function shuffle(a) {
   }
   return a;
 }
+let typesetQueue = Promise.resolve();
 function typeset(el) {
-  if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([el]).catch(() => {});
-  else setTimeout(() => typeset(el), 150);
+  if (!el) return;
+  // Plain lecture notation such as U_f and P_Fe is not TeX. Convert only text
+  // nodes, leaving HTML, attributes, and existing Unicode subscripts intact.
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    if (!/[A-Za-zΑ-ωΔδ]_[A-Za-z0-9]+/.test(node.nodeValue)) continue;
+    const fragment = document.createDocumentFragment();
+    let rest = node.nodeValue, match;
+    const pattern = /([A-Za-zΑ-ωΔδ]+)_([A-Za-z0-9]+)/g;
+    while ((match = pattern.exec(node.nodeValue))) {
+      fragment.append(document.createTextNode(rest.slice(0, match.index - (node.nodeValue.length - rest.length))));
+      fragment.append(document.createTextNode(match[1]));
+      const sub = document.createElement("sub"); sub.textContent = match[2]; fragment.append(sub);
+      rest = node.nodeValue.slice(pattern.lastIndex);
+    }
+    fragment.append(document.createTextNode(rest));
+    node.replaceWith(fragment);
+  }
+  if (!window.MathJax?.typesetPromise) return;
+  typesetQueue = typesetQueue.then(async () => {
+    window.MathJax.typesetClear?.([el]);
+    await window.MathJax.typesetPromise([el]);
+  }).catch(err => console.error("MathJax sazba selhala:", err));
 }
 
 let T = null;
@@ -251,7 +275,9 @@ function renderView() {
   $$(".limitMin").forEach(el => el.textContent = T.timeLimit);
   $$(".maxGrade").forEach(el => el.textContent = maxGrade(T));
   $("startBtn").textContent = history.length ? "Zkusit test znovu" : "Zahájit pokus";
-  $("limitInfo").hidden = !$("useTimer").checked;
+  $("limitInfo").hidden = !T.timeLimit || !$("useTimer").checked;
+  $("useTimer").disabled = !T.timeLimit;
+  $("useTimer").checked = false;
   $("prevAttempts").hidden = !history.length;
   if (history.length) {
     const mg = maxGrade(T);
@@ -356,6 +382,7 @@ function questionHTML(it, idx, mode, domId) {
   }
 
   const note = q.note ? `<p class="note-orig">${q.note}</p>` : "";
+  const audit = q.auditNote ? `<p class="note-orig">${q.auditNote}</p>` : "";
   const img = q.img ? `<img src="${q.img}" alt="">` : "";
   let html = `<div class="que ${t === "gap" ? "gapselect" : "multichoice"} ${st}" id="${domId}">
     <div class="info">
@@ -374,7 +401,7 @@ function questionHTML(it, idx, mode, domId) {
     const isKey = oi => multi ? q.c.includes(oi) : oi === q.c;
     const isPicked = oi => multi ? it.picked.includes(oi) : it.picked === oi;
     const prompt = multi ? "Vyberte jednu nebo více možností:" : "Vyberte jednu z nabízených možností:";
-    html += `<div class="qtext">${note}<p>${q.q}</p>${img}</div>
+    html += `<div class="qtext">${note}${audit}<p>${q.q}</p>${img}</div>
         <fieldset class="ablock">
           ${bank || q.noPrompt ? "" : `<legend>${prompt}</legend>`}
           <div class="answer">`;
@@ -391,7 +418,7 @@ function questionHTML(it, idx, mode, domId) {
       const id = `${name}_a${oi}`;
       html += `<div class="${cls}">
       <input type="${multi ? "checkbox" : "radio"}" name="${name}" id="${id}" value="${oi}" ${picked ? "checked" : ""} ${locked ? "disabled" : ""}>
-      <label class="lbl" for="${id}"><span class="answernumber">${letters[k]}. </span><div class="flex-fill">${q.o[oi]}</div></label>${icon}
+      <label class="lbl" for="${id}"><span class="answernumber">${letters[k]}. </span><div class="flex-fill">${q.o[oi]}${q.answerImages && q.answerImages["ABCD"[oi]] ? `<br><img src="${q.answerImages["ABCD"[oi]]}" alt="">` : ""}</div></label>${icon}
     </div>`;
     });
     html += `</div>`;
@@ -403,6 +430,7 @@ function questionHTML(it, idx, mode, domId) {
     const fb = { correct: "Vaše odpověď je správná.", partiallycorrect: "Vaše odpověď je částečně správná.",
                  incorrect: "Vaše odpověď je nesprávná." }[st];
     html += `<div class="outcome"><div class="feedback">${fb ? `<div>${fb}</div>` : ""}<div class="rightanswer">${rightAnswerText(q)}</div></div></div>`;
+    if (q.explanation || q.sources) html += `<div class="outcome"><div class="feedback">${q.explanation ? `<p>${q.explanation}</p>` : ""}${q.sources?.length ? `<p>Zdroje: ${q.sources.map(s => `${s.file}, sn. ${s.slide}`).join("; ")}</p>` : ""}</div></div>`;
   }
   return html + `</div></div>`;
 }
@@ -552,6 +580,8 @@ function renderReview() {
 }
 
 function renderBank() {
+  $("allBankContent").hidden = false;
+  $("unresolvedContent").hidden = true;
   if (bankRenderedFor !== T.id) {
     $("bankCount").textContent = Q.length;
     const wrap = $("bankQuestions");
@@ -566,8 +596,23 @@ function renderBank() {
   show("bank");
 }
 
+function renderUnansweredBank() {
+  $("allBankContent").hidden = true;
+  $("unresolvedContent").hidden = false;
+  const missing = T.unresolvedQuestions || Q.filter(q => !q.correctAnswer && !Number.isInteger(q.c));
+  const wrap = $("unansweredQuestions");
+  $("unansweredCount").textContent = missing.length;
+  if (!missing.length) {
+    wrap.innerHTML = '<p>V bance nejsou žádné otázky bez definované správné odpovědi.</p>';
+  } else {
+    wrap.innerHTML = missing.map((q, idx) => `<article class="que"><div class="content"><p><strong>${q.id || idx + 1} · ${q.category || ""}</strong></p><p>${q.question || q.q}</p>${q.unresolvedReason ? `<p>${q.unresolvedReason}</p>` : ""}${q.img ? `<img src="${q.img}" alt="">` : ""}</div></article>`).join("");
+  }
+  show("bank");
+}
+
 $("startBtn").addEventListener("click", () => { startAttempt(); pushSub("attempt"); });
 $("bankBtn").addEventListener("click", () => { pushSub("bank"); renderBank(); });
+$("unansweredBtn").addEventListener("click", () => { pushSub("bank"); renderUnansweredBank(); });
 $$(".backToView").forEach(a => a.addEventListener("click", goBack));
 $("useTimer").addEventListener("change", () => { $("limitInfo").hidden = !$("useTimer").checked; });
 $("finishBtn").addEventListener("click", openSummary);

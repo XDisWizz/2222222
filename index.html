@@ -21,6 +21,7 @@ function registerTest(test) { TESTS.push(test); }
 
 <script src="tests/test-2.js"></script>
 <script src="tests/test-3.js"></script>
+<script src="tests/zele-test-1.js"></script>
 </head>
 <body>
 <nav class="navbar" aria-label="Navigace stránek"></nav>
@@ -66,7 +67,9 @@ function registerTest(test) { TESTS.push(test); }
         <span>Zapnout časový limit <span class="limitMin"></span> min.</span>
       </label>
       <button class="btn btn-primary" id="startBtn">Zahájit pokus</button>
+      <p><strong>Upozornění:</strong> Odpovědi v tomto testu byly vytvořeny pomocí AI.</p>
       <p style="margin:20px 0 0"><button class="btn btn-secondary" id="bankBtn" style="white-space:normal;line-height:20px">Zobrazit všechny správné odpovědi</button></p>
+      <p style="margin:12px 0 0"><button class="btn btn-secondary" id="unansweredBtn" style="white-space:normal;line-height:20px">Zobrazit otázky bez definované odpovědi</button></p>
     </div>
     <div id="prevAttempts" hidden>
       <h3 class="h">Přehled vašich předchozích pokusů</h3>
@@ -85,9 +88,16 @@ function registerTest(test) { TESTS.push(test); }
 
   <div id="bank" hidden>
     <p style="margin:0 0 24px"><a class="backToView">← Zpět na test</a></p>
+    <div id="allBankContent">
     <h2 style="font-size:30px;line-height:36px;font-weight:700;margin:0 0 8px">Všechny otázky se správnými odpověďmi</h2>
     <p style="margin:0 0 24px">Celkem <span id="bankCount"></span> otázek. Správná odpověď je vždy zeleně označena ✔.</p>
     <div id="bankQuestions"></div>
+    </div>
+    <div id="unresolvedContent" hidden>
+    <h2 style="font-size:30px;line-height:36px;font-weight:700;margin:0 0 8px">Otázky bez definované odpovědi</h2>
+    <p>Celkem <span id="unansweredCount">0</span> otázek.</p>
+    <div id="unansweredQuestions"></div>
+    </div>
     <p style="margin:0 0 32px"><a class="backToView">← Zpět na test</a></p>
   </div>
 
