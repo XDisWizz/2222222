@@ -67,9 +67,9 @@ function registerTest(test) { TESTS.push(test); }
         <span>Zapnout časový limit <span class="limitMin"></span> min.</span>
       </label>
       <button class="btn btn-primary" id="startBtn">Zahájit pokus</button>
-      <p><strong>Upozornění:</strong> Odpovědi v tomto testu byly vytvořeny pomocí AI.</p>
+      <p id="testNotice" hidden><strong>Upozornění:</strong> <span id="testNoticeText"></span></p>
       <p style="margin:20px 0 0"><button class="btn btn-secondary" id="bankBtn" style="white-space:normal;line-height:20px">Zobrazit všechny správné odpovědi</button></p>
-      <p style="margin:12px 0 0"><button class="btn btn-secondary" id="unansweredBtn" style="white-space:normal;line-height:20px">Zobrazit otázky bez definované odpovědi</button></p>
+      <p id="unresolvedBox" style="margin:12px 0 0" hidden><button class="btn btn-secondary" id="unansweredBtn" style="white-space:normal;line-height:20px">Zobrazit otázky bez definované odpovědi</button></p>
     </div>
     <div id="prevAttempts" hidden>
       <h3 class="h">Přehled vašich předchozích pokusů</h3>

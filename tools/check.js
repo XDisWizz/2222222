@@ -36,6 +36,15 @@ for (const t of tests) {
   ids.add(t.id);
   if (!t.title) errors.push(`${where}: chybí title`);
   if (!Array.isArray(t.questions) || !t.questions.length) { errors.push(`${where}: chybí questions`); continue; }
+  if (t.notice !== undefined && (typeof t.notice !== "string" || !t.notice.trim())) errors.push(`${where}: notice musí být neprázdný text`);
+  if (t.unresolved !== undefined) {
+    if (!Array.isArray(t.unresolved)) errors.push(`${where}: unresolved musí být pole`);
+    else t.unresolved.forEach((u, i) => {
+      if (typeof u.q !== "string" || !u.q.trim() || typeof u.reason !== "string" || !u.reason.trim())
+        errors.push(`${where}: unresolved ${i + 1} musí mít q a reason`);
+      if (u.img && !fs.existsSync(path.join(root, u.img))) errors.push(`${where}: unresolved ${i + 1}: obrázek ${u.img} neexistuje`);
+    });
+  }
   const per = t.perAttempt ?? 5;
   if (t.questions.length < per) warnings.push(`${where}: méně otázek (${t.questions.length}) než perAttempt (${per})`);
 
@@ -66,7 +75,9 @@ for (const t of tests) {
       if (opts.length > 8) errors.push(`${n}: víc než 8 možností`);
     }
     if (q.img && !fs.existsSync(path.join(root, q.img))) errors.push(`${n}: obrázek ${q.img} neexistuje`);
+    if (q.explain !== undefined && (typeof q.explain !== "string" || !q.explain.trim())) errors.push(`${n}: explain musí být neprázdný text`);
     const all = [q.q, ...(opts || [])].join(" ");
+    for (const m of all.matchAll(/src="([^"]+)"/g)) if (!fs.existsSync(path.join(root, m[1]))) errors.push(`${n}: obrázek ${m[1]} neexistuje`);
     const open = (all.match(/\\\(/g) || []).length, close = (all.match(/\\\)/g) || []).length;
     if (open !== close) errors.push(`${n}: nespárované \\( \\) ve vzorci`);
     const key = q.q + "|" + JSON.stringify(opts);

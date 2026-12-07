@@ -59,6 +59,24 @@ registerTest({
 - Vzorce piš v MathJax: `\\(P_{out} = P_{in}10^{-\\frac{A}{10}}\\)` (v JS stringu dvojité zpětné lomítko).
 - Max. 8 možností na otázku.
 - `storageKey` nepoužívej u nových testů (je jen u test-2 kvůli zachování historie uživatelů).
+- Obrázek místo textu možnosti: `o: ['<img src="img/<id>/a.png" alt="">', …]` (check.js ověří, že soubor existuje).
+- Dolní indexy mimo vzorce piš jako `U<sub>f</sub>`, ne `U_f`.
+
+### Volitelná pole (zatím jen `tests/zele-test-1.js`)
+
+```js
+registerTest({
+  …,
+  notice: "Odpovědi v tomto testu byly vytvořeny pomocí AI.",  // „Upozornění:“ na úvodní stránce testu
+  questions: [
+    { q: "…", o: ["…", "…"], c: 0,
+      explain: "Proč je to správně (zdroj, sn. 7)" }               // zobrazí se v revizi nad „Správná odpověď je“
+  ],
+  unresolved: [                                                 // otázky z ostrého testu bez ověřitelné odpovědi;
+    { q: "Text otázky", reason: "Proč chybí odpověď", img: "…" } // nejdou do pokusů, jen do vlastního seznamu
+  ]                                                             // (tlačítko se ukáže jen když pole není prázdné)
+});
+```
 
 ## Pravidla pro obsah
 
